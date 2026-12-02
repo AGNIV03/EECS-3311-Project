@@ -453,7 +453,7 @@ The image is built in two stages (`Dockerfile`): a JDK 21 stage runs the Gradle 
 |---|---|
 | Language and build | Java 21, Gradle with the wrapper checked in (`gradlew`), so no separate Gradle install |
 | Libraries | JavaFX 21.0.13 (`javafx.controls`), Anthropic Java SDK 3.2.0, `sqlite-jdbc` 3.53.4.0, Jackson 2.22.4, JUnit 6.1.3 |
-| Size | 128 main source files (about 9,900 lines); 30 test classes, 231 tests |
+| Size | 128 main source files (about 9,900 lines); 38 test classes, 342 tests |
 | Storage | One SQLite file (`data/library.db`), created from `resources/db/schema.sql` and filled from `resources/seed/library.json` on first run |
 | Object model | Each repository keeps one in-memory object per ID and writes changes through to SQLite, so a loan, its copy, its book and that book's hold queue are the same shared objects everywhere |
 | Atomic writes | A circulation action that changes several records (for example a return that passes the copy to the next person waiting) is written in one database transaction |
@@ -544,8 +544,9 @@ A finished run prints `Run state: report_ready`. In `kuma/results`, `run_<id>-ca
 | `evaluate.py`, `preflight.py`, `java_session.py`, `local_model.py`, `check_kuma.py` | The course runner, unchanged |
 | `preflight/` | Saved output and evidence of the local check |
 | `results/`, `console/` | The official Cases, Judge reports, evidence and console output |
+| `retest/` | Local replays of four Cases and two official retests with the improved agent |
 
-The Stage 3 report (`stage3-report.pdf`) analyses the ten official Cases.
+The Stage 3 report (`stage3-report.pdf`, in the repository root) gives the setup, the deterministic tests, a review of each of the ten official Cases and the improvements made after them.
 
 ---
 
@@ -614,6 +615,7 @@ src/test/java/...  JUnit tests, mirroring the main packages
   - `CD1`–`CD7`: class diagrams, updated to the implemented code (domain, states and fees, services and commands with persistence, agent core, tools, user interfaces, web version). The Stage 1 versions are in `stage1-report.pdf` and the git history
   - `SD01`–`SD08`: sequence diagrams for the key scenarios
 - **Stage 2 implementation report** (`stage2-report.pdf`): what was built, design changes and their reasons, design patterns, the AI-assisted development log and the demonstration index.
+- **Stage 3 testing and validation report** (`stage3-report.pdf`): local setup, AI collaboration, deterministic tests, the ten KUMA Cases with their reviews, improvements and retests. The evidence is in the `kuma` folder.
 - **Demonstration recordings** (repository root): `demo-gui.mp4` shows the JavaFX GUI and `demo-cli.mp4` shows the CLI, both running the real application, and `demo-full.mp4` plays the two in sequence (GUI first, then the same tasks in the CLI). The report's demonstration index gives the time of each feature.
 
 This project was developed with AI assistance (Claude Code), as required by the course. The Stage 2 report documents how.
