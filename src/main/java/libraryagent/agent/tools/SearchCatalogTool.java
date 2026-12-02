@@ -29,8 +29,11 @@ public class SearchCatalogTool extends AbstractTool {
     @Override
     public ToolSpec spec() {
         return new ToolSpec(name(),
-                "Search the library catalogue. Use it whenever the user wants to find books. Every field is "
-                        + "optional but at least one is needed. A genre can be a category (Fiction, Nonfiction, "
+                "Search the library catalogue. Use it whenever the user wants to find books. Pass every limit "
+                        + "the user states (title, author, genre, length, availability) in the matching field, so "
+                        + "that the catalogue applies it; do not filter the results yourself. Fill fields that do "
+                        + "not apply with \"\", [], 0 or false; at least one field must be set. A genre can be a "
+                        + "category (Fiction, Nonfiction, "
                         + "Young Adult) or a subgenre (e.g. Fantasy, Science Fiction, Mystery); categories include "
                         + "all their subgenres. Returns up to " + MAX_RESULTS + " books with availability, best "
                         + "matches first. If a genre is unknown, the error lists the real subgenres.",
@@ -40,15 +43,19 @@ public class SearchCatalogTool extends AbstractTool {
                         "title", stringProperty("Text the title must contain."),
                         "author", stringProperty("Text the author's name must contain."),
                         "genre", stringProperty("Category or subgenre name."),
-                        "maxPages", integerProperty("Maximum page count, for requests like 'not too long'; 0 for no limit.")),
-                List.of());
+                        "maxPages", integerProperty("Largest page count allowed, inclusive: 'under 400 pages' is "
+                                + "399, 'not too long' about 300; 0 for no limit."),
+                        "availableOnly", Map.of("type", "boolean", "description", "true to return only books "
+                                + "with a copy free right now ('available now', 'that I can borrow today'); "
+                                + "false to include books whose copies are all out.")),
+                List.of("keywords", "title", "author", "genre", "maxPages", "availableOnly"));
     }
 
     @Override
     protected List<String> validate(Map<String, Object> args) {
         List<String> errors = new ArrayList<>();
         checkInteger(args, "maxPages", 0, errors);
-        if (errors.isEmpty() && query(args).isEmpty()) {
+        if (errors.isEmpty() && query(args).isEmpty() && !availableOnly(args)) {
             errors.add("give at least one of keywords, title, author, genre or maxPages");
         }
         return errors;
@@ -56,7 +63,10 @@ public class SearchCatalogTool extends AbstractTool {
 
     @Override
     protected ToolResult doExecute(Map<String, Object> args, AgentContext context) {
-        List<Book> matches = catalog.search(query(args));
+        boolean availableOnly = availableOnly(args);
+        List<Book> matches = catalog.search(query(args)).stream()
+                .filter(book -> !availableOnly || catalog.availability(book).isAvailable())
+                .toList();
         List<Book> shown = matches.subList(0, Math.min(MAX_RESULTS, matches.size()));
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("totalMatches", matches.size());
@@ -66,6 +76,12 @@ public class SearchCatalogTool extends AbstractTool {
                     + "not in the catalogue.");
         }
         return ToolResult.ok(data, shown);
+    }
+
+    /** True only for the boolean true or the text "true"; anything else means no filter. */
+    private static boolean availableOnly(Map<String, Object> args) {
+        Object value = args.get("availableOnly");
+        return Boolean.TRUE.equals(value) || (value instanceof String text && text.strip().equalsIgnoreCase("true"));
     }
 
     private static BookQuery query(Map<String, Object> args) {

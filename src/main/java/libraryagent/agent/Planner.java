@@ -103,11 +103,20 @@ public class Planner {
             add(context, turn, reply);
             Member before = context.getMember().orElse(null);
             List<MessagePart.ToolResult> results = new ArrayList<>();
+            // The model sometimes asks for the same call twice in one step; it is run once and both
+            // requests get that result, so an action is never done twice by accident.
+            Map<String, ToolResult> ranThisStep = new HashMap<>();
             for (ToolCall call : ((AgentDecision.ToolCalls) decision).calls()) {
                 String signature = call.toolName() + call.args();
+                ToolResult repeated = ranThisStep.get(signature);
+                if (repeated != null) {
+                    results.add(new MessagePart.ToolResult(call.id(), toJson(repeated), !repeated.success()));
+                    continue;
+                }
                 ToolResult result = failures.getOrDefault(signature, 0) >= MAX_IDENTICAL_FAILURES
                         ? ToolResult.error(REPEATED_FAILURE_TEXT)
                         : tools.execute(call, context);
+                ranThisStep.put(signature, result);
                 if (!result.success()) {
                     failures.merge(signature, 1, Integer::sum);
                 }
