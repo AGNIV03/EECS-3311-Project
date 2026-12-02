@@ -1,0 +1,124 @@
+{
+  "report_id": "judgment_24bf7fa8a389488f8ccb8c36c405b69b",
+  "run_id": "run_83b57ca656e94c3994b29c482bd9742b",
+  "status": "pass",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_d4c1d720c8124d29900114ef3187fc8a",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "passed",
+        "issues": []
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "completed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3a0e273046a10b883d3831796579408db5fff41a9d84e0f4b2d5058fbcecf340",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "0d49bb1a3e2b1351bc3f3bd684734d245bcdfb1e48f504c9e5f4fbf7ce28551a",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "810eb8c65fdbf01bc61d4f397f50347a078d68e92a7e56e0a4e9d4e7ce7ae746",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "artifact_quality": {
+        "status": "satisfactory",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3a0e273046a10b883d3831796579408db5fff41a9d84e0f4b2d5058fbcecf340",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "0d49bb1a3e2b1351bc3f3bd684734d245bcdfb1e48f504c9e5f4fbf7ce28551a",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "810eb8c65fdbf01bc61d4f397f50347a078d68e92a7e56e0a4e9d4e7ce7ae746",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "0d49bb1a3e2b1351bc3f3bd684734d245bcdfb1e48f504c9e5f4fbf7ce28551a",
+            "pointer": "/components/0/trace_evidence/spans/2"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "0d49bb1a3e2b1351bc3f3bd684734d245bcdfb1e48f504c9e5f4fbf7ce28551a",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3a0e273046a10b883d3831796579408db5fff41a9d84e0f4b2d5058fbcecf340",
+            "pointer": "/components/0/trace_evidence/spans/5"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "810eb8c65fdbf01bc61d4f397f50347a078d68e92a7e56e0a4e9d4e7ce7ae746",
+            "pointer": "/components/0/trace_evidence/spans/2"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references."
+  }
+}

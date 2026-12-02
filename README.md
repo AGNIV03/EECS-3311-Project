@@ -26,6 +26,7 @@ A request like this would normally mean several searches, availability checks an
 - [Deployment](#deployment)
 - [Technical details](#technical-details)
 - [Testing](#testing)
+- [Evaluation with KUMA](#evaluation-with-kuma)
 - [Configuration reference](#configuration-reference)
 - [Project structure](#project-structure)
 - [Design documents](#design-documents)
@@ -482,6 +483,69 @@ The reasons behind these choices, and every change from the Stage 1 design, are 
 - `gradlew test` runs the JUnit tests for the domain, persistence, services, commands, controller, CLI and the agent loop. Agent tests use `FakeLLMClient` (scripted model replies), so they need no network and cost nothing.
 - `gradlew liveTest` runs tests tagged `live` against the real Anthropic API. They are excluded from `gradlew test`.
 - The test report is written to `build/reports/tests/test/index.html`.
+- `gradlew jacocoTestReport` measures test coverage. It writes `build/reports/jacoco/test/html/index.html` and a CSV summary next to it.
+
+---
+
+## Evaluation with KUMA
+
+Stage 3 evaluates the agent with KUMA. The runner starts the agent once per Case and sends it one JSON line per input; the agent keeps its library and its conversation for the whole Case. Everything for this is in the [kuma](kuma) folder, and the entry point is [EvalMain](src/main/java/libraryagent/eval/EvalMain.java).
+
+**What you need:** JDK 21, Docker, an Anthropic API key and, for the official evaluation only, a KUMA API key. Keys are given as environment variables in your terminal. Do not put them in a file in this repository.
+
+**1. Build the evaluation jar** (from the project folder):
+
+```bash
+./gradlew evalJar                      # Windows PowerShell: .\gradlew.bat evalJar
+cp build/libs/my-agent.jar kuma/my-agent.jar
+```
+
+The jar's only mode is `java -jar my-agent.jar --eval-session`. It reads lines such as `{"id":"1","input":"Find sci-fi books under 320 pages","otlp":{}}` from standard input and answers each with one line such as `{"id":"1","output":"...","telemetry_export_ok":false}`. Notes and errors go to standard error. Exit codes: 0 at end of input, 1 if the agent or the protocol fails, 2 for a wrong command line.
+
+Every session starts from the same state: a fresh in-memory copy of the sample library with Alex Morgan (`M001`) signed in. Set `EVAL_MEMBER` to start as another member.
+
+**2. Build the Docker image** (from the `kuma` folder):
+
+```bash
+cd kuma
+mkdir -p results
+docker build -t library-agent-eval:stage3 .
+```
+
+Rebuild the image whenever the jar or `requirement.md` changes.
+
+**3. Run the local check (preflight).** It uses the real model but makes no KUMA request and needs no KUMA key:
+
+```bash
+export ANTHROPIC_API_KEY=...           # PowerShell: $env:ANTHROPIC_API_KEY = '...'
+export PREFLIGHT_INPUTS='["Find science fiction books under 320 pages.", "Reserve the second one for me.", "Actually, undo that. Then tell me what The Lighthouse Ledger is about."]'
+docker run --rm -e ANTHROPIC_API_KEY -e PREFLIGHT_INPUTS   --mount "type=bind,source=$PWD/results,target=/results"   library-agent-eval:stage3 python preflight.py
+```
+
+It should end with `Preflight: execution PASS; 3 Inputs in one Java session`. The second and third questions only work if the session kept its state.
+
+**4. Run the official evaluation.** Each run generates and judges one Case and uses KUMA credit:
+
+```bash
+read -rsp 'KUMA API key: ' KUMA_API_KEY; echo; export KUMA_API_KEY
+export KUMA_MAX_STEPS=3
+docker run --rm -e KUMA_API_KEY -e ANTHROPIC_API_KEY -e KUMA_MAX_STEPS   --mount "type=bind,source=$PWD/results,target=/results"   library-agent-eval:stage3
+unset KUMA_API_KEY
+```
+
+A finished run prints `Run state: report_ready`. In `kuma/results`, `run_<id>-case.json` is the Case that KUMA generated, `run_<id>.json` is the Judge's report, and `.kuma/runs/run_<id>/submissions/` holds the agent's answer and the recorded model and tool calls for each input.
+
+**Files in `kuma`:**
+
+| File | Purpose |
+|---|---|
+| `requirement.md` | The agent profile that KUMA generates Cases from: capabilities, tools, starting state, behaviours to test (BR-01 to BR-14) and limits |
+| `Dockerfile`, `.dockerignore` | The evaluation image (Java 21 and the pinned KUMA runner) |
+| `evaluate.py`, `preflight.py`, `java_session.py`, `local_model.py`, `check_kuma.py` | The course runner, unchanged |
+| `preflight/` | Saved output and evidence of the local check |
+| `results/`, `console/` | The official Cases, Judge reports, evidence and console output |
+
+The Stage 3 report (`stage3-report.pdf`) analyses the ten official Cases.
 
 ---
 
