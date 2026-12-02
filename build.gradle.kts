@@ -2,6 +2,7 @@ import java.util.zip.ZipFile
 
 plugins {
     application
+    jacoco
     id("org.openjfx.javafxplugin") version "0.1.0"
 }
 
@@ -31,6 +32,11 @@ dependencies {
     // The SDK logs through SLF4J; a no-op binding keeps its startup warnings out of the CLI.
     runtimeOnly("org.slf4j:slf4j-nop:2.0.20")
 
+    // Trace export for the evaluation entry point (libraryagent.eval); versions as in the course template.
+    implementation("io.opentelemetry:opentelemetry-sdk:1.68.0")
+    implementation("io.opentelemetry:opentelemetry-exporter-otlp:1.68.0")
+
+    testImplementation("io.opentelemetry:opentelemetry-sdk-testing:1.68.0")
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -98,6 +104,23 @@ tasks.register<Jar>("cliJar") {
     }
 }
 
+// The evaluation jar for KUMA: java -jar build/libs/my-agent.jar --eval-session
+tasks.register<Jar>("evalJar") {
+    group = "application"
+    description = "Builds the evaluation entry point as one runnable jar (my-agent.jar)."
+    archiveFileName = "my-agent.jar"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes("Main-Class" to "libraryagent.eval.EvalMain", "Multi-Release" to "true")
+    }
+    from(sourceSets["main"].output)
+    from(mergeCliServices) { into("META-INF/services") }
+    from(cliLibraries.map { libraries -> libraries.map { zipTree(it) } }) {
+        exclude("META-INF/services/**", "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA",
+            "META-INF/MANIFEST.MF", "module-info.class", "META-INF/versions/*/module-info.class")
+    }
+}
+
 tasks.register<JavaExec>("runWeb") {
     group = "application"
     description = "Runs the web version (JSON API + browser interface)."
@@ -150,4 +173,14 @@ tasks.register<JavaExec>("demoGui") {
     mainClass = "libraryagent.ui.gui.DemoWalkthrough"
     workingDir = rootDir
     environment("DB_PATH", "data/demo-gui.db")
+}
+
+// Coverage of the automated tests: build/reports/jacoco/test/html/index.html and jacocoTestReport.csv
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        csv.required = true
+        html.required = true
+        xml.required = false
+    }
 }

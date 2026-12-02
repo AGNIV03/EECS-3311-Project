@@ -19,6 +19,7 @@ public class ToolManager {
     // Insertion order keeps the tool list identical between requests, so it stays cached.
     private final Map<String, Tool> tools = new LinkedHashMap<>();
     private final Lock dataLock;
+    private ToolObserver observer;
 
     public ToolManager() {
         this(null);
@@ -30,6 +31,11 @@ public class ToolManager {
      */
     public ToolManager(Lock dataLock) {
         this.dataLock = dataLock;
+    }
+
+    /** Sets the observer that is told about every tool run; null for none. */
+    public void setObserver(ToolObserver observer) {
+        this.observer = observer;
     }
 
     public void register(Tool tool) {
@@ -44,6 +50,13 @@ public class ToolManager {
         if (tool == null) {
             return ToolResult.error("There is no tool called \"" + call.toolName() + "\".");
         }
+        if (observer != null) {
+            return observer.around(call, () -> run(tool, call, context));
+        }
+        return run(tool, call, context);
+    }
+
+    private ToolResult run(Tool tool, ToolCall call, AgentContext context) {
         if (dataLock != null) {
             dataLock.lock();
         }

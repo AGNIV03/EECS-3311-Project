@@ -15,6 +15,7 @@ import libraryagent.agent.tools.ReserveBookTool;
 import libraryagent.agent.tools.ReturnBookTool;
 import libraryagent.agent.tools.SearchCatalogTool;
 import libraryagent.agent.tools.ToolManager;
+import libraryagent.agent.tools.ToolObserver;
 import libraryagent.agent.tools.UndoLastActionTool;
 import libraryagent.controller.LibraryServices;
 
@@ -37,7 +38,17 @@ public final class AgentFactory {
      *                 null for single-user interfaces
      */
     public static Planner createPlanner(LibraryServices services, LLMClient llm, int maxSteps, Lock dataLock) {
+        return createPlanner(services, llm, maxSteps, dataLock, null);
+    }
+
+    /**
+     * @param observer told about every tool run (the evaluation entry point records them); null
+     *                 for none
+     */
+    public static Planner createPlanner(LibraryServices services, LLMClient llm, int maxSteps, Lock dataLock,
+                                        ToolObserver observer) {
         ToolManager tools = new ToolManager(dataLock);
+        tools.setObserver(observer);
         tools.register(new SearchCatalogTool(services.catalog()));
         tools.register(new GetBookDetailsTool(services.catalog()));
         tools.register(new CheckAvailabilityTool(services.catalog(), services.circulation()));

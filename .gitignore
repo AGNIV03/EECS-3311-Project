@@ -29,3 +29,6 @@ Thumbs.db
 .gitignore
 # Python bytecode
 __pycache__/
+
+# Evaluation jar copied in for the Docker build
+kuma/my-agent.jar
