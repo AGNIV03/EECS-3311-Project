@@ -65,6 +65,7 @@ public final class DemoWalkthrough {
         String ffmpeg = args.length > 0 ? args[0] : "-";
         Path out = Path.of(args.length > 1 ? args[1] : "build/demo");
         quick = args.length > 2 && args[2].equals("quick");
+        boolean stage3 = args.length > 2 && args[2].equals("stage3");
         Files.createDirectories(out);
         Thread app = new Thread(() -> Application.launch(LibraryApp.class, "--reset-db"), "demo-app");
         app.setDaemon(true);
@@ -88,7 +89,7 @@ public final class DemoWalkthrough {
         sleep(1500);
 
         timeline = new PrintWriter(Files.newBufferedWriter(out.resolve("gui-timeline.txt"), StandardCharsets.UTF_8), true);
-        if (!ffmpeg.equals("-")) {
+        if (!ffmpeg.equals("-") && !stage3) {
             recorder = new ProcessBuilder(ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
                     "gfxcapture=window_title='^Library Agent$':capture_cursor=false:max_framerate=20",
                     "-vf", "hwdownload,format=bgra,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
@@ -100,7 +101,9 @@ public final class DemoWalkthrough {
         }
         recordingStart = System.nanoTime();
         try {
-            if (quick) {
+            if (stage3) {
+                stage3Script(ffmpeg, out);
+            } else if (quick) {
                 quickScript();
             } else {
                 script();
@@ -522,6 +525,29 @@ public final class DemoWalkthrough {
         reveal(labeled("ISBN"));
         click("Add book");
         sleep(4000);
+    }
+
+    // ---- Stage 3 screenshots ---------------------------------------------------------------
+
+    /** Three requests that show the behaviour changed after the KUMA review, one picture each. */
+    private static void stage3Script(String ffmpeg, Path out) throws Exception {
+        signIn("M001");
+        chat("Find science fiction books that are available now and have fewer than 400 pages");
+        snapshot(ffmpeg, out.resolve("gui-search.png"));
+        chat("Renew Dune");
+        snapshot(ffmpeg, out.resolve("gui-renew.png"));
+        chat("Write an HTML page that shows my reading lists");
+        snapshot(ffmpeg, out.resolve("gui-scope.png"));
+    }
+
+    /** Saves a picture of the application window as it is now. */
+    private static void snapshot(String ffmpeg, Path file) throws Exception {
+        Files.deleteIfExists(file);
+        new ProcessBuilder(ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                "gfxcapture=window_title='^Library Agent$':capture_cursor=false:max_framerate=10",
+                "-vf", "hwdownload,format=bgra", "-frames:v", "1", file.toString())
+                .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().waitFor(30, TimeUnit.SECONDS);
+        caption("snapshot " + file.getFileName() + (Files.exists(file) ? " saved" : " FAILED"));
     }
 
     // ---- Steps -------------------------------------------------------------------------------

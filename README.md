@@ -453,7 +453,7 @@ The image is built in two stages (`Dockerfile`): a JDK 21 stage runs the Gradle 
 |---|---|
 | Language and build | Java 21, Gradle with the wrapper checked in (`gradlew`), so no separate Gradle install |
 | Libraries | JavaFX 21.0.13 (`javafx.controls`), Anthropic Java SDK 3.2.0, `sqlite-jdbc` 3.53.4.0, Jackson 2.22.4, JUnit 6.1.3 |
-| Size | 128 main source files (about 9,900 lines); 38 test classes, 342 tests |
+| Size | 133 main source files (about 10,800 lines); 38 test classes, 342 tests |
 | Storage | One SQLite file (`data/library.db`), created from `resources/db/schema.sql` and filled from `resources/seed/library.json` on first run |
 | Object model | Each repository keeps one in-memory object per ID and writes changes through to SQLite, so a loan, its copy, its book and that book's hold queue are the same shared objects everywhere |
 | Atomic writes | A circulation action that changes several records (for example a return that passes the copy to the next person waiting) is written in one database transaction |
@@ -595,6 +595,7 @@ src/main/java/libraryagent/
   ui/cli/          command-line interface
   ui/gui/          JavaFX interface
   ui/web/          web server, JSON API, sessions, rate limits
+  eval/            evaluation entry point for KUMA and its trace recording
 src/main/resources/
   db/schema.sql          database schema
   seed/library.json      sample catalogue, members and loans
@@ -603,6 +604,9 @@ src/main/resources/
 deploy/            Caddyfile and deployment guide
 Dockerfile, docker-compose.yml, docker-compose.tunnel.yml   container build and the two hosting setups
 src/test/java/...  JUnit tests, mirroring the main packages
+kuma/              KUMA evaluation: agent profile, Docker image, runner, Cases, reports and evidence
+examples/task.txt  sample task file for the standalone CLI
+screenshots/       screenshots used in the Stage 2 and Stage 3 reports
 ```
 
 ---
